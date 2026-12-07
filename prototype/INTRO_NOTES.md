@@ -41,3 +41,19 @@ The fallback face position is tuned to the blockout lighthouse lantern (about x 
 ## Rough
 - Skip is instant (no fade). Sound is untested by ear, only that nodes build and tear down. No recorded voices.
 - The keyup swallow uses one 600 ms timer that outlives the intro.
+
+## Revision: seamless opening (2026-11-22)
+- 8 beats, about 32 s (was 9 beats, 45 s). Reading time is now 1 s + 45 ms per character. The coast guard line drops "Repeat, five days.".
+- The intro fades up out of black, so the cut from the title is gone. Beat 7 (wave) ends with the black water fully covering the frame exactly on the impact, so there is no hard cut. Beat 8 merges the old blinks and fade.
+- Waking shot is the game's own `title_bg` lighthouse render (fallback `intro_05_blink_3.png`), tilted and blurred, sharper and straighter on each of three blinks, the last one staying open. The old blurry blink frames and the CHUD face fallback are no longer used.
+- Handoff: the intro ends on black, the name prompt (desk plate) fades up out of it, and on submit the prompt fades out into the live desk (`night-card-fading` reused in `main.ts`).
+
+## Revision: WebGL opening (2026-12-07)
+- `src/ui/introGL.ts` draws every shot on one canvas with one fragment shader. `intro.ts` drives it per frame (`stormFrame`, `wakeFrame`). Without WebGL (or without `intro_helm_final.webp`) the DOM version above runs unchanged, except its shake is now a slow sway.
+- Helm (beats 1 to 6): the sea and sky outside the glass are a second, separately moving copy of the still (roll and pitch of the boat), the cabin only moves a little (your head). The window, bow, mullion, right post and dome are hand-measured in 1920 x 960 px (`worldMask`, `cleanWorld`); the sea layer mirrors any sample that would land on the cabin, so no seams. Rain on the glass (static beads plus drops running down with trails) refracts the view through fogged glass. Clouds drift, lightning lights the sky with a flicker curve and sometimes a bolt. Storm strength per beat in `STORM`, hits kick the camera.
+- Beat 7 (4.3 s): the boat heels over, a wave wall rises in the glass, lightning shows it at 1 s, it hits at 2.35 s (`IMPACT_S`): water streams down the glass, then underwater murk, bubbles and a tunnel to black.
+- Beat 8 (11 s): eyelids are a soft almond in the shader. Three blinks on the heartbeats (1.0, 2.9, 5.1 s), each wider, sharper and straighter, with double vision fading out. The lighthouse light flares over you at 1.2 s (through the first slit) and 7.6 s. Black fade from 9.4 s. All timing is keyframes in `WAKE`, eased with a monotone cubic (`track`), so nothing stops at a keyframe.
+- Sound: the bed runs through a lowpass. Beat 6 starts a swelling wave roar, the impact cuts it and closes the lowpass (underwater), bubbles; on the third blink the rumble recedes and the rain opens back up.
+- Images are uploaded as a 4-level blur pyramid built by canvas downscaling; the canvas drops resolution (down to 0.6) if frames run slow. Reduced motion cuts the sway to about a third.
+- Dev only: `introSeek(beat, seconds)` jumps to a moment, `introShot(beat, seconds, flashAgo?)` also draws one frame and returns it as a JPEG data URL.
+- Not checked by eye in real time: frame rate on a slow GPU, and the sound mix (built from the same synth, untested by ear).
