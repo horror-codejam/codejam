@@ -39,19 +39,31 @@ button:disabled { opacity: 0.35; cursor: default; }
 
 #tutorial {
   position: absolute;
-  top: 24px;
+  top: 50%; /* centered by default; tutorial.ts sets an explicit top to dodge a highlighted target */
   left: 50%;
   width: 600px;
-  translate: -50% 0;
+  translate: -50% -50%;
   pointer-events: none;
   z-index: 2;
 }
+#tutorial.placed { translate: -50% 0; transition: top 0.25s ease; }
 .tutorial-card {
-  padding: 17px 22px 15px;
+  padding: 16px 24px 14px;
   border: 1px solid #57625a;
-  background: #101611f2;
+  background: #101611d6;
   color: #edf3ee;
   box-shadow: 0 8px 22px #0008;
+  text-align: center;
+}
+#tutorial.nudge .tutorial-card { animation: tutorial-nudge 0.7s ease-out; }
+@keyframes tutorial-nudge {
+  from { opacity: 0.35; transform: scale(0.97); border-color: #b5d6b9; }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tutorial.placed { transition: none; }
+  #tutorial.nudge .tutorial-card { animation: tutorial-fade 0.4s linear; }
+  @keyframes tutorial-fade { from { opacity: 0.5; } to { opacity: 1; } }
 }
 .tutorial-card h2 {
   margin: 0;
@@ -60,7 +72,7 @@ button:disabled { opacity: 0.35; cursor: default; }
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.tutorial-card p { margin: 10px 0 14px; font-size: 22px; line-height: 1.25; }
+.tutorial-card p { margin: 10px 0 14px; font-size: 25px; line-height: 1.25; }
 .tutorial-card button { padding: 6px 10px; border-color: #6c8770; }
 #tutorial[data-lesson="ready"] button { color: #132019; background: #b5d6b9; }
 #terminal .tutorial-target {

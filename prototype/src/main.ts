@@ -596,8 +596,13 @@ function showScreen(phase: Phase): void {
     case "NAME_PROMPT":
       renderName(ui.screen, (name) => {
         sound.unlock();
+        // Fade the prompt out into the live desk (the plate behind it is the same desk) instead of cutting to it.
+        ui.screen.classList.add("night-card-fading");
         engine.setName(name);
         wake();
+        window.setTimeout(() => {
+          if (ui.screen.dataset.screen === "name") ui.screen.classList.add("hidden");
+        }, 850);
       });
       break;
     case "NIGHT_CARD":

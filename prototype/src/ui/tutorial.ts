@@ -1,5 +1,12 @@
 import type { Entry, GameState, Outcome, PowerSlot, QuickCommand } from "../sim/types";
 
+const STAGE_W = 1280;
+const STAGE_H = 720;
+const TARGET_PAD = 10; // highlight outline plus breathing room
+const CARD_GAP = 12;
+const EDGE_MARGIN = 100; // keep clear of the top edge-look zone
+const EDGE_MARGIN_BOTTOM = 110; // keep clear of the bottom edge-look zone
+
 const views = [
   { entry: "WINDOW", label: "window", edge: "left" },
   { entry: "HATCH", label: "hatch", edge: "right" },
@@ -98,10 +105,49 @@ export class EveningTutorial {
     const prompt = this.prompt(state);
     this.root.hidden = false;
     this.root.dataset.lesson = this.step;
-    if (this.instruction.textContent !== prompt.text) this.instruction.textContent = prompt.text;
+    if (this.instruction.textContent !== prompt.text) {
+      this.instruction.textContent = prompt.text;
+      this.nudge();
+    }
     const label = this.step === "ready" ? "Start Night 1" : "Skip practice";
     if (this.finish.textContent !== label) this.finish.textContent = label;
     this.highlight(prompt.target);
+    this.place();
+  }
+
+  // Replays a short fade on the card so each new instruction catches the eye.
+  private nudge(): void {
+    this.root.classList.remove("nudge");
+    void this.root.offsetWidth;
+    this.root.classList.add("nudge");
+  }
+
+  // Centers the card on the 1280x720 stage, or moves it just above or below the highlighted target if it would cover it.
+  private place(): void {
+    const frame = this.root.closest<HTMLElement>("#frame");
+    const target = this.highlighted;
+    let top: number | undefined;
+    if (frame && target) {
+      const f = frame.getBoundingClientRect();
+      const scale = f.width / STAGE_W || 1;
+      const r = target.getBoundingClientRect();
+      const t = { top: (r.top - f.top) / scale - TARGET_PAD, bottom: (r.bottom - f.top) / scale + TARGET_PAD };
+      const left = (r.left - f.left) / scale - TARGET_PAD;
+      const right = (r.right - f.left) / scale + TARGET_PAD;
+      const h = this.root.offsetHeight;
+      const w = this.root.offsetWidth;
+      const cardLeft = (STAGE_W - w) / 2;
+      const centered = (STAGE_H - h) / 2;
+      const overlaps = left < cardLeft + w && right > cardLeft && t.top < centered + h && t.bottom > centered;
+      if (overlaps) {
+        const fits = (y: number) => y >= EDGE_MARGIN && y + h <= STAGE_H - EDGE_MARGIN_BOTTOM;
+        const options = [t.top - CARD_GAP - h, t.bottom + CARD_GAP].filter(fits);
+        options.sort((a, b) => Math.abs(a - centered) - Math.abs(b - centered));
+        top = options[0] ?? Math.max(EDGE_MARGIN, t.top - CARD_GAP - h);
+      }
+    }
+    this.root.classList.toggle("placed", top !== undefined);
+    this.root.style.top = top === undefined ? "" : `${Math.round(top)}px`;
   }
 
   private completed(state: GameState): boolean {
